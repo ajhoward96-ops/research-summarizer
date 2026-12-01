@@ -1,0 +1,70 @@
+name: Summarize readings
+
+on:
+  # Run by hand from the Actions tab (optionally point it at another sheet)
+  workflow_dispatch:
+    inputs:
+      input:
+        description: "CSV/XLSX path in the repo, or a Google Sheets CSV export URL"
+        default: "data/articles.csv"
+        required: true
+      local_only:
+        description: "Keep all text inside GitHub (no AI service)"
+        type: boolean
+        default: false
+  # Run automatically whenever the reading list or the script changes
+  push:
+    branches: [main]
+    paths:
+      - "data/**"
+      - "summarize.py"
+      - "tests/**"
+  # Weekly run, Mondays 7am Pacific
+  schedule:
+    - cron: "0 15 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests on the sample dataset
+        run: pytest -q
+
+      - name: Generate summaries
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          FLAGS=""
+          if [ "${{ inputs.local_only }}" = "true" ]; then FLAGS="--local-only"; fi
+          python summarize.py --input "${{ inputs.input || 'data/articles.csv' }}" --output output $FLAGS
+
+      - name: Add summary to the run page
+        run: cat output/summaries.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload summaries (download from the run page)
+        uses: actions/upload-artifact@v4
+        with:
+          name: reading-summaries
+          path: output/
+
+      - name: Commit summaries back to the repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add output/
+          git diff --cached --quiet || git commit -m "Update reading summaries [skip ci]"
+          git push

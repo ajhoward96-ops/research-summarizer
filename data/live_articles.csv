@@ -1,0 +1,4 @@
+title,url
+Urban heat island,https://en.wikipedia.org/wiki/Urban_heat_island
+Four-day week,https://en.wikipedia.org/wiki/Four-day_week
+Broken link test (should be reported not crash),https://example.com/this-page-does-not-exist-12345
