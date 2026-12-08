@@ -1,5 +1,5 @@
 # Weekly Reading Summaries
-_Generated December 01, 2026 · 4 articles_
+_Generated December 08, 2026 · 4 articles_
 
 ## 1. Sleep Is the Study Habit Students Skip
 Source: https://example.edu/readings/sleep-and-grades
